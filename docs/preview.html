@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartPots</title>
+<style>
+/* Layout: an iOS-style phone running the SmartPots engine, beside a plain panel describing what's built */
+:root{
+  --bg:#E9E9EE; --screen:#F2F2F7; --cell:#FFFFFF; --fg:#000000; --fg2:#6C6C70; --sep:#D1D1D6;
+  --blue:#007AFF; --green:#248A3D; --orange:#C93400; --red:#D70015; --purple:#8944AB;
+  --tint-green:#E3F5E7; --tint-orange:#FFEEDD; --tint-red:#FFE5E7; --tint-purple:#F3E8F8; --tint-blue:#E5F0FF;
+  --frame:#1C1C1E; --card1:#1E3A5F; --card2:#0B1A2E;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,"Helvetica Neue",Arial,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111113; --screen:#000000; --cell:#1C1C1E; --fg:#FFFFFF; --fg2:#98989F; --sep:#38383A;
+  --blue:#0A84FF; --green:#30D158; --orange:#FF9F0A; --red:#FF453A; --purple:#BF5AF2;
+  --tint-green:#0F2E17; --tint-orange:#33230A; --tint-red:#3A1414; --tint-purple:#2C1638; --tint-blue:#0A2340;
+  --frame:#3A3A3C; --card1:#2A4A75; --card2:#0E1E35; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111113; --screen:#000000; --cell:#1C1C1E; --fg:#FFFFFF; --fg2:#98989F; --sep:#38383A;
+  --blue:#0A84FF; --green:#30D158; --orange:#FF9F0A; --red:#FF453A; --purple:#BF5AF2;
+  --tint-green:#0F2E17; --tint-orange:#33230A; --tint-red:#3A1414; --tint-purple:#2C1638; --tint-blue:#0A2340;
+  --frame:#3A3A3C; --card1:#2A4A75; --card2:#0E1E35; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.4;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px}
+.wrap{max-width:1000px;margin:0 auto;display:flex;gap:48px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.num{font-variant-numeric:tabular-nums}
+
+/* Phone */
+.phone{width:390px;max-width:100%;height:800px;border-radius:54px;border:12px solid var(--frame);background:var(--screen);
+  overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.18);flex:none}
+.status{display:flex;justify-content:space-between;align-items:center;padding:14px 28px 4px;font-weight:600;font-size:15px}
+.island{width:110px;height:30px;background:#000;border-radius:20px}
+.scroll{flex:1;overflow-y:auto;padding:0 16px 16px}
+h1.large{font-family:var(--display);font-size:34px;font-weight:700;letter-spacing:.2px;margin:8px 4px 12px}
+.card{border-radius:16px;padding:18px;color:#fff;background:linear-gradient(135deg,var(--card1),var(--card2));
+  aspect-ratio:1.586;max-width:100%;display:flex;flex-direction:column;justify-content:space-between}
+.card .top{display:flex;justify-content:space-between;font-size:13px;opacity:.85;font-weight:600}
+.card .bal-label{font-size:12px;opacity:.75}
+.card .bal{font-family:var(--display);font-size:32px;font-weight:700}
+.card .bottom{display:flex;justify-content:space-between;align-items:flex-end;font-size:15px;font-weight:600;letter-spacing:1px}
+.chip-ok{font-size:11px;font-weight:600;background:rgba(255,255,255,.18);padding:3px 8px;border-radius:10px;letter-spacing:0}
+
+.seg{display:flex;background:var(--sep);border-radius:9px;padding:2px;margin:16px 0 12px}
+.seg button{flex:1;border:0;background:transparent;color:var(--fg);font:600 13px var(--font);padding:6px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--cell);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.seg button:focus-visible,.btn:focus-visible,.link:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.section-h{font-size:13px;color:var(--fg2);text-transform:uppercase;letter-spacing:.4px;margin:18px 16px 6px}
+.group{background:var(--cell);border-radius:12px;overflow:hidden}
+.row{display:flex;gap:12px;padding:11px 14px;align-items:flex-start;position:relative}
+.row + .row::before{content:"";position:absolute;top:0;left:62px;right:0;border-top:.5px solid var(--sep)}
+.icon{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex:none}
+.row .main{flex:1;min-width:0}
+.row .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.row .sub{color:var(--fg2);font-size:13px}
+.status-line{margin-top:6px;font-size:13px;padding:7px 9px;border-radius:8px}
+.s-auto{background:var(--tint-green);color:var(--green)}
+.s-ask{background:var(--tint-blue);color:var(--blue)}
+.s-pause{background:var(--tint-orange);color:var(--orange)}
+.s-human{background:var(--tint-purple);color:var(--purple)}
+.s-none{background:var(--screen);color:var(--fg2)}
+.s-declined{background:var(--screen);color:var(--fg2)}
+.alert{margin-top:6px;font-size:13px;padding:7px 9px;border-radius:8px;background:var(--tint-red);color:var(--red)}
+.alert.warn{background:var(--tint-orange);color:var(--orange)}
+.actions{display:flex;gap:8px;margin-top:8px}
+.btn{border:0;border-radius:10px;font:600 14px var(--font);padding:8px 14px;cursor:pointer}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.secondary{background:var(--screen);color:var(--blue)}
+.empty{padding:16px;color:var(--fg2);text-align:center;font-size:14px}
+
+.pot .bar,.budget .bar{height:8px;border-radius:4px;background:var(--screen);margin-top:8px;overflow:hidden}
+.pot .bar span,.budget .bar span{display:block;height:100%;border-radius:4px;background:var(--green)}
+.budget .bar span.warn{background:var(--orange)} .budget .bar span.over{background:var(--red)}
+
+.dock{padding:12px 16px 26px;background:var(--screen);border-top:.5px solid var(--sep)}
+.pay{width:100%;padding:14px;font-size:16px;border-radius:14px}
+.pay:disabled{opacity:.45;cursor:default}
+.dock-foot{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--fg2)}
+.link{background:none;border:0;color:var(--blue);font:inherit;cursor:pointer;padding:0}
+
+/* Side panel */
+.info{flex:1;min-width:0;max-width:440px}
+.info h2{font-family:var(--display);font-size:28px;margin:8px 0 4px;text-wrap:balance}
+.info .lede{color:var(--fg2);margin:0 0 20px;max-width:60ch}
+.info h3{font-size:13px;color:var(--fg2);text-transform:uppercase;letter-spacing:.4px;margin:24px 0 8px}
+.info .group .row{align-items:center}
+.info code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--fg2)}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;flex:none}
+.stat{display:flex;gap:10px}
+.stat .group{flex:1;padding:12px 14px}
+.stat b{display:block;font-family:var(--display);font-size:26px}
+.stat span{color:var(--fg2);font-size:13px}
+.note{font-size:13px;color:var(--fg2);margin-top:20px}
+
+@media (max-width:460px){
+  .phone{border:0;border-radius:24px;height:760px;box-shadow:none}
+  .status{display:none}
+}
+@media (prefers-reduced-motion:no-preference){.pot .bar span,.budget .bar span{transition:width .4s ease}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="phone" aria-label="SmartPots app">
+    <div class="status num"><span>9:41</span><span class="island" aria-hidden="true"></span><span>100%</span></div>
+    <div class="scroll" id="scroll">
+      <h1 class="large">SmartPots</h1>
+      <div class="card">
+        <div class="top"><span>Current account</span><span class="chip-ok" id="cardValid"></span></div>
+        <div><div class="bal-label">Balance</div><div class="bal num" id="balance"></div></div>
+        <div class="bottom"><span id="cardMasked"></span><span id="cardNet"></span></div>
+      </div>
+      <div class="seg" role="group" aria-label="View">
+        <button id="tab-activity" aria-pressed="true" data-tab="activity">Activity</button>
+        <button id="tab-pots" aria-pressed="false" data-tab="pots">Pots</button>
+        <button id="tab-log" aria-pressed="false" data-tab="log">Audit log</button>
+      </div>
+      <div id="view"></div>
+    </div>
+    <div class="dock">
+      <button class="btn primary pay num" id="pay"></button>
+      <div class="dock-foot"><span id="dayInfo" class="num"></span><button class="link" id="reset">Start week again</button></div>
+    </div>
+  </div>
+
+  <div class="info">
+    <h2>What's built so far</h2>
+    <p class="lede">SmartPots is a Swift wallet engine that rounds up each card payment into a savings pot. The phone runs the same rules as your Swift code, using the demo week from <code>wallet-demo</code>. Tap <b>Pay</b> to make the next purchase.</p>
+
+    <div class="stat">
+      <div class="group"><b class="num">23</b><span>tests passing</span></div>
+      <div class="group"><b class="num">6.4.3</b><span>Swift, on Windows</span></div>
+      <div class="group"><b class="num">0</b><span>outside libraries</span></div>
+    </div>
+
+    <h3>Every saving goes one of four ways</h3>
+    <div class="group">
+      <div class="row"><span class="pill s-auto">Saved</span><div class="main sub">Small and safe, so it moves to the pot automatically (up to £1.50).</div></div>
+      <div class="row"><span class="pill s-ask">Approve?</span><div class="main sub">Over your auto-save limit, so it waits for you to approve or decline.</div></div>
+      <div class="row"><span class="pill s-pause">Paused</span><div class="main sub">Would take your balance below the £50 safety buffer, so nothing moves.</div></div>
+      <div class="row"><span class="pill s-human">Adviser</span><div class="main sub">Purchases of £500 or more go to a person, never to automation.</div></div>
+    </div>
+
+    <h3>The code</h3>
+    <div class="group">
+      <div class="row"><div class="main"><div class="t">Pots</div><div class="sub">Saving rules, guardrails, budget alerts at 80% and 100%, audit log. <code>Wallet.swift</code>, <code>Guardrails.swift</code>, <code>SavingRule.swift</code>, <code>Budget.swift</code></div></div></div>
+      <div class="row"><div class="main"><div class="t">CardKit</div><div class="sub">Card checks: Luhn checksum, Visa / Mastercard / Amex detection, masking. <code>CardNumber.swift</code>, <code>Luhn.swift</code></div></div></div>
+      <div class="row"><div class="main"><div class="t">wallet-demo</div><div class="sub">Runs a week of spending in the terminal. <code>swift run wallet-demo</code></div></div></div>
+      <div class="row"><div class="main"><div class="t">Tests</div><div class="sub">15 for Pots, 8 for CardKit. <code>swift test</code></div></div></div>
+    </div>
+
+    <p class="note">Money is kept in whole pence, so £3.40 is stored as 340 and nothing is lost to rounding. This page is a preview of how the engine could look as an iPhone app; the app itself would need SwiftUI on a Mac.</p>
+  </div>
+</div>
+
+<script>
+const POLICY = { autoLimit: 150, buffer: 5000, highRisk: 50000 };
+const BUDGETS = { "Eating out": 2500, "Groceries": 20000 };
+const CAT_COLOR = { "Eating out": "#FF9500", "Groceries": "#34C759", "Transport": "#5856D6", "Shopping": "#FF2D55", "Bills": "#8E8E93" };
+const WEEK = [
+  { m: "Pret", a: 340, c: "Eating out", d: 1 },
+  { m: "Tesco", a: 2315, c: "Groceries", d: 1 },
+  { m: "TfL", a: 280, c: "Transport", d: 2 },
+  { m: "Deliveroo", a: 1890, c: "Eating out", d: 3 },
+  { m: "Apple Store", a: 64950, c: "Shopping", d: 4 },
+  { m: "Rent", a: 45050, c: "Bills", d: 5 },
+  { m: "Wagamama", a: 1260, c: "Eating out", d: 6 }
+];
+
+const fmt = p => { const s = p < 0 ? "-" : ""; p = Math.abs(p); return `${s}£${Math.floor(p / 100)}.${String(p % 100).padStart(2, "0")}`; };
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+// CardKit
+const CARD = "4111111111111111";
+function luhn(d) { let sum = 0; [...d].reverse().forEach((ch, i) => { let n = +ch; if (i % 2) { n *= 2; if (n > 9) n -= 9; } sum += n; }); return sum % 10 === 0; }
+function network(d) { const two = +d.slice(0, 2), four = +d.slice(0, 4);
+  if (d[0] === "4") return "Visa"; if ((two >= 51 && two <= 55) || (four >= 2221 && four <= 2720)) return "Mastercard";
+  if (two === 34 || two === 37) return "American Express"; return "Unknown"; }
+
+// Pots engine: round up to the nearest £1, boosted 2x
+const saving = a => { const r = a % 100; return r === 0 ? 0 : (100 - r) * 2; };
+
+let s, tab = "activity";
+function newWallet() {
+  return { balance: 120000, pots: [{ name: "Holiday", goal: 50000, bal: 0 }, { name: "Emergency", goal: 100000, bal: 0 }],
+    active: "Holiday", pending: [], log: [], feed: [], spent: {}, alerted: {}, nextId: 1, i: 0, day: 1 };
+}
+const log = (d, msg) => s.log.push({ d, msg });
+function move(amount, potName) { const p = s.pots.find(p => p.name === potName); if (!p) return; s.balance -= amount; p.bal += amount; }
+
+function checkBudget(cat) {
+  const limit = BUDGETS[cat]; if (!limit) return [];
+  const spent = s.spent[cat] || 0;
+  const level = spent >= limit ? "over" : spent * 100 >= limit * 80 ? "warning" : null;
+  if (!level || s.alerted[cat] === level || s.alerted[cat] === "over") return [];
+  s.alerted[cat] = level;
+  const msg = level === "warning"
+    ? `Heads up: you've used ${Math.floor(spent * 100 / limit)}% of your ${cat} budget (${fmt(spent)} of ${fmt(limit)})`
+    : `You're over your ${cat} budget: ${fmt(spent)} of ${fmt(limit)}`;
+  return [{ level, msg }];
+}
+
+function process(t) {
+  s.day = t.d;
+  s.balance -= t.a;
+  s.spent[t.c] = (s.spent[t.c] || 0) + t.a;
+  const alerts = checkBudget(t.c);
+  const sv = saving(t.a);
+  const item = { t, alerts };
+  if (sv <= 0) { log(t.d, `${t.m} ${fmt(t.a)}: nothing to round up`); item.kind = "none"; item.text = "Nothing to round up"; }
+  else {
+    const expl = `Rounded ${fmt(t.a)} at ${t.m} up by ${fmt(sv / 2)}, boosted 2x`;
+    if (t.a >= POLICY.highRisk) {
+      const r = `${fmt(t.a)} at ${t.m} is unusually large, so a person reviews it instead of the automation`;
+      log(t.d, `Escalated to a human adviser: ${r}`); Object.assign(item, { kind: "human", text: r });
+    } else if (s.balance - sv < POLICY.buffer) {
+      const r = `Saving would take your balance below your ${fmt(POLICY.buffer)} safety buffer`;
+      log(t.d, `Paused saving on ${t.m}: ${r}`); Object.assign(item, { kind: "pause", text: r });
+    } else if (sv > POLICY.autoLimit) {
+      const r = `${fmt(sv)} is over your ${fmt(POLICY.autoLimit)} auto-save limit`;
+      const id = s.nextId++; s.pending.push({ id, amount: sv, pot: s.active, t });
+      log(t.d, `Asked you to approve ${fmt(sv)}: ${r}`); Object.assign(item, { kind: "ask", text: `Save ${fmt(sv)} to ${s.active}? ${r}.`, id, amount: sv });
+    } else {
+      move(sv, s.active);
+      log(t.d, `Auto-saved ${fmt(sv)} to ${s.active}. ${expl}`); Object.assign(item, { kind: "auto", text: `Saved ${fmt(sv)} to ${s.active}. ${expl}` });
+    }
+  }
+  s.feed.unshift(item);
+}
+
+function approve(id) {
+  const i = s.pending.findIndex(p => p.id === id); if (i < 0) return;
+  const p = s.pending[i], item = s.feed.find(f => f.id === id);
+  if (s.balance - p.amount < POLICY.buffer) {
+    log(s.day, `Couldn't approve ${fmt(p.amount)}: your balance is now too close to your safety buffer`);
+    item.note = "Couldn't approve: your balance is now too close to your safety buffer"; return;
+  }
+  s.pending.splice(i, 1); move(p.amount, p.pot);
+  log(s.day, `You approved ${fmt(p.amount)} to ${p.pot}`);
+  Object.assign(item, { kind: "auto", text: `You approved ${fmt(p.amount)} to ${p.pot}`, note: null });
+}
+function decline(id) {
+  const i = s.pending.findIndex(p => p.id === id); if (i < 0) return;
+  const p = s.pending.splice(i, 1)[0], item = s.feed.find(f => f.id === id);
+  log(s.day, `You declined ${fmt(p.amount)} for ${p.t.m}`);
+  Object.assign(item, { kind: "declined", text: `You declined ${fmt(p.amount)}`, note: null });
+}
+
+// Rendering
+const LABEL = { auto: "Saved", ask: "Approve?", pause: "Paused", human: "Adviser", none: "No saving", declined: "Declined" };
+function render() {
+  document.getElementById("balance").textContent = fmt(s.balance);
+  document.getElementById("cardMasked").textContent = "•••• " + CARD.slice(-4);
+  document.getElementById("cardNet").textContent = network(CARD);
+  document.getElementById("cardValid").textContent = luhn(CARD) ? "Valid card" : "Invalid card";
+  const pay = document.getElementById("pay");
+  if (s.i < WEEK.length) { const t = WEEK[s.i]; pay.disabled = false; pay.textContent = `Pay ${fmt(t.a)} at ${t.m}`; }
+  else { pay.disabled = true; pay.textContent = "Week complete"; }
+  document.getElementById("dayInfo").textContent = `Day ${s.day} of 7 · ${s.i} of ${WEEK.length} purchases`;
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
+  const v = document.getElementById("view");
+  v.innerHTML = tab === "activity" ? activityView() : tab === "pots" ? potsView() : logView();
+}
+
+function activityView() {
+  if (!s.feed.length) return `<div class="group"><div class="empty">No purchases yet. Tap Pay to make the first one.</div></div>`;
+  return `<div class="section-h">This week</div><div class="group">` + s.feed.map(f => {
+    const t = f.t;
+    const alerts = f.alerts.map(a => `<div class="alert ${a.level === "warning" ? "warn" : ""}">${esc(a.msg)}</div>`).join("");
+    const acts = f.kind === "ask" ? `<div class="actions"><button class="btn primary" data-approve="${f.id}">Approve</button><button class="btn secondary" data-decline="${f.id}">Decline</button></div>` : "";
+    const note = f.note ? `<div class="alert">${esc(f.note)}</div>` : "";
+    return `<div class="row"><div class="icon" style="background:${CAT_COLOR[t.c]}">${esc(t.m[0])}</div><div class="main">
+      <div class="t"><span>${esc(t.m)}</span><span class="num">-${fmt(t.a)}</span></div>
+      <div class="sub">Day ${t.d} · ${esc(t.c)}</div>
+      <div class="status-line s-${f.kind}"><b>${LABEL[f.kind]}</b> · ${esc(f.text)}</div>${note}${acts}${alerts}</div></div>`;
+  }).join("") + `</div>`;
+}
+
+function potsView() {
+  const pots = s.pots.map(p => { const pct = Math.min(1, p.bal / p.goal);
+    return `<div class="row pot"><div class="main"><div class="t"><span>${esc(p.name)}${p.name === s.active ? ' <span class="sub">· saving here</span>' : ""}</span><span class="num">${fmt(p.bal)}</span></div>
+    <div class="sub num">Goal ${fmt(p.goal)} · ${(pct * 100).toFixed(1)}%</div><div class="bar"><span style="width:${Math.max(pct * 100, p.bal ? 1.5 : 0)}%"></span></div></div></div>`; }).join("");
+  const budgets = Object.entries(BUDGETS).map(([c, lim]) => { const sp = s.spent[c] || 0, pct = sp / lim;
+    const cls = pct >= 1 ? "over" : pct >= .8 ? "warn" : "";
+    return `<div class="row budget"><div class="main"><div class="t"><span>${esc(c)}</span><span class="num">${fmt(sp)} of ${fmt(lim)}</span></div>
+    <div class="bar"><span class="${cls}" style="width:${Math.min(100, pct * 100)}%"></span></div></div></div>`; }).join("");
+  return `<div class="section-h">Savings pots</div><div class="group">${pots}</div>
+    <div class="section-h">Budgets</div><div class="group">${budgets}</div>
+    <div class="section-h">Your rules</div><div class="group">
+    <div class="row"><div class="main"><div class="t"><span>Saving rule</span><span class="sub">Round up to £1, 2x</span></div></div></div>
+    <div class="row"><div class="main"><div class="t"><span>Auto-save limit</span><span class="sub num">${fmt(POLICY.autoLimit)}</span></div></div></div>
+    <div class="row"><div class="main"><div class="t"><span>Safety buffer</span><span class="sub num">${fmt(POLICY.buffer)}</span></div></div></div>
+    <div class="row"><div class="main"><div class="t"><span>Adviser reviews from</span><span class="sub num">${fmt(POLICY.highRisk)}</span></div></div></div></div>`;
+}
+
+function logView() {
+  if (!s.log.length) return `<div class="group"><div class="empty">Nothing has happened yet.</div></div>`;
+  return `<div class="section-h">Every decision and why</div><div class="group">` + s.log.map(e =>
+    `<div class="row"><div class="main"><div class="sub num">Day ${e.d}</div><div>${esc(e.msg)}</div></div></div>`).join("") + `</div>`;
+}
+
+function reset() { s = newWallet(); for (let k = 0; k < 3; k++) process(WEEK[s.i++]); render(); }
+
+document.getElementById("pay").addEventListener("click", () => { if (s.i < WEEK.length) { process(WEEK[s.i++]); tab = "activity"; render(); document.getElementById("scroll").scrollTop = 0; } });
+document.getElementById("reset").addEventListener("click", () => { tab = "activity"; reset(); });
+document.querySelector(".seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { tab = b.dataset.tab; render(); } });
+document.getElementById("view").addEventListener("click", e => {
+  const a = e.target.closest("[data-approve]"), d = e.target.closest("[data-decline]");
+  if (a) { approve(+a.dataset.approve); render(); } else if (d) { decline(+d.dataset.decline); render(); }
+});
+reset();
+</script>
+</body>
+</html>

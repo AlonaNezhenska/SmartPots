@@ -17,6 +17,9 @@ In our user research (24 participants), people trusted human advisers more than 
 - **CardKit:** card number validation (Luhn), network detection and Wallet-style masking
 - XCTest unit tests, built and tested on macOS and Linux with GitHub Actions
 
+## See it as an iPhone app
+Open `docs/preview.html` in any browser for an interactive iPhone-style preview. It runs the same rules as the Swift engine on the demo week: tap **Pay** to make each purchase, approve or decline savings, and check the pots, budgets and audit log. It is a design preview only; a real iPhone app would be built with SwiftUI on a Mac.
+
 ## Run it
 1. Install Swift from https://www.swift.org/install and the Swift extension for VS Code.
 2. `swift test` runs the tests.
